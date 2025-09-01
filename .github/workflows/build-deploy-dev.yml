@@ -1,0 +1,111 @@
+name: Build and Deploy Docker Image - Development
+run-name: Build and Deploy Docker Image ${{ github.ref_name }} for Development
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+env:
+  NAME: laravel-${{ github.ref_name }}
+
+jobs:
+  # configure-new-database:
+  #   runs-on: self-hosted
+  #   environment: development
+  #   steps:
+  #     - name: Create my.cnf files with master credentials for dev database
+  #       shell: bash
+  #       run: |
+  #         echo "[client]" > my.cnf
+  #         echo "user=${{ secrets.DB_MASTER_USER }}" >> my.cnf
+  #         echo "password=${{ secrets.DB_MASTER_PASSWORD }}" >> my.cnf
+
+  #     - name: Create new user if it doesn't already exist
+  #       shell: bash
+  #       run: |
+  #         mysql --defaults-extra-file=my.cnf -h ${{ vars.MYSQL_HOST }} -e "CREATE USER IF NOT EXISTS '${{ secrets.DB_USER }}'@'172.24.0.0/255.255.255.0' IDENTIFIED BY '${{ secrets.DB_PASSWORD }}';"
+
+  #     - name: Create database if it doesn't exist
+  #       shell: bash
+  #       run: |
+  #         mysql --defaults-extra-file=my.cnf -h ${{ vars.MYSQL_HOST }} -e 'CREATE DATABASE IF NOT EXISTS `${{ env.NAME }}` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;'
+
+  #     - name: Set permissions on database
+  #       shell: bash
+  #       run: |
+  #         mysql --defaults-extra-file=my.cnf -h ${{ vars.MYSQL_HOST }} -e "GRANT ALL ON \`${{ env.NAME }}\`.* TO '${{ secrets.DB_USER }}'@'172.24.0.0/255.255.255.0';"
+  build:
+    # needs: [configure-new-database]
+    runs-on: ubuntu-latest
+    environment: development
+    outputs:
+      IMAGE_TAG: ${{ steps.meta.outputs.tags }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Docker Image Metdata
+        id: meta
+        uses: docker/metadata-action@v4
+        with:
+          images: |
+            docker.io/${{ vars.DOCKER_REPO }}
+          tags: |
+            type=raw,value=${{ env.NAME }}-{{sha}}
+
+      - name: Login to DockerHub
+        uses: docker/login-action@v2.1.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Build and Push Docker Image
+        id: build-image
+        uses: docker/build-push-action@v3
+        with:
+          platforms: linux/amd64
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Docker Build Outputs
+        shell: bash
+        run: |
+          echo "Image ID: ${{ steps.build-image.outputs.imageid }}"
+          echo "Digest: ${{ steps.build-image.outputs.digest }}"
+          echo "Medata: ${{ steps.build-image.outputs.metadata }}"
+
+  deploy-container:
+    needs: [build]
+    runs-on: self-hosted
+    environment: development
+    steps:
+      - name: Store SSH Key and set permissions
+        shell: bash
+        run: |
+          ssh-keyscan -t rsa ${{ vars.DOCKER_IP }} >> ~/.ssh/known_hosts
+          echo "${{ secrets.DEVOPS_ADMIN_SSH_KEY }}" > devopsadmin.pem
+          chmod 600 devopsadmin.pem
+
+      - name: Docker login on remote docker host
+        shell: bash
+        run : |
+          ssh -i devopsadmin.pem devopsadmin@${{ vars.DOCKER_IP }} "docker login --username ${{ secrets.DOCKERHUB_USER }} --password ${{ secrets.DOCKERHUB_PASSWORD }}"
+
+      - name: Create container. Delete existing container if one exists
+        shell: bash
+        run: |
+          ssh -i devopsadmin.pem devopsadmin@${{ vars.DOCKER_IP }} "
+          if [ ! "$(docker ps -a -q -f name=${{ env.NAME }})" ]; then
+                  docker stop ${{ env.NAME }}
+                  docker rm ${{ env.NAME }}
+          fi
+          docker run --pull=always --detach --env APP_ENV=${{ vars.APP_ENV }} --env ROLLBAR_TOKEN=${{ secrets.ROLLBAR_ACCESS_TOKEN }} --env MULTI_TENANT_LMS_API_TOKEN=${{ secrets.MULTI_TENANT_LMS_API_KEY }} --env AWS_KEY=${{ secrets.AWS_KEY }} --env AWS_SECRET=${{ secrets.AWS_SECRET }} --env DBHOST=${{ vars.MYSQL_HOST }} --env DBNAME=${{ env.NAME }} --env DBUSER=${{ secrets.DB_USER }} --env DBPASS=${{ secrets.DB_PASSWORD }} --env VIRTUAL_HOST=${{ env.NAME }}${{ vars.URL_SUFFIX }} --env AWS_ANALYTICS_API_ENDPOINT=${{ secrets.DEV_AWS_ANALYTICS_API_ENDPOINT }}  --env AWS_ACCESS_KEY_ID=${{ secrets.AWS_ACCESS_KEY_ID }} --env AWS_SECRET_ACCESS_KEY=${{ secrets.AWS_SECRET_ACCESS_KEY }} --env AWS_DEFAULT_REGION=${{ secrets.AWS_DEFAULT_REGION }} --env AWS_BUCKET=${{ secrets.AWS_BUCKET }} --env AWS_USE_PATH_STYLE_ENDPOINT=${{ secrets.AWS_USE_PATH_STYLE_ENDPOINT }} --env AWS_ANALYTICS_API=${{ secrets.AWS_ANALYTICS_API }} --env AWS_ANALYTICS_TABLESET=${{ secrets.AWS_ANALYTICS_TABLESET }} --expose 80 --mount type=volume,source=efs-moodle-workplace-repository,target=/var/www/html/laravel/storage/repository,readonly --network=nginx-proxy-network --restart=on-failure:3 --name ${{ env.NAME }} ${{ needs.build.outputs.IMAGE_TAG }}"

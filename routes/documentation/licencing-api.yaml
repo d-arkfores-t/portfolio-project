@@ -1,0 +1,356 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Licencing API",
+    "version": "1.0",
+    "description": "Endpoints to manage course licencing for LMS users",
+    "x-logo": {
+      "url": ""
+    }
+  },
+  "servers": [
+    {
+      "url": "https://wdtrust.org.uk/api"
+    }
+  ],
+  "paths": {
+    "/orders/items/{orderItem}/licences/overview": {
+      "get": {
+        "summary": "View number of available licences for a Bundle",
+        "tags": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "available": {
+                        "format": "int32",
+                        "type": "integer"
+                      },
+
+                    }
+                  },
+                  "externalDocs": {
+                    "description": "",
+                    "url": ""
+                  },
+                  "example": ""
+                },
+                "example": [
+                  {
+                    "available": 4,
+                  }
+                ]
+              }
+            },
+            "description": "The number of available licences for the Bundle",
+            "x-last-modified": 1714579811489
+          }
+        }
+      },
+      "parameters": [
+        {
+          "deprecated": false,
+          "example": "123",
+          "name": "orderItem",
+          "description": "The unique ID of the Bundle",
+          "in": "path",
+          "required": true,
+          "x-last-modified": 1714580259887
+        }
+      ],
+      "x-last-modified": 1714579459781
+    },
+    "/orders/items/{orderItem}/licences": {
+      "get": {
+        "summary": "View the licences for a Bundle",
+        "tags": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "format": "int32",
+                        "type": "integer"
+                      },
+                      "order_item_id": {
+                        "format": "int32",
+                        "type": "integer"
+                      },
+                      "platform_user_id": {
+                        "type": "string"
+                      },
+                      "activated": {
+                        "format": "int32",
+                        "type": "integer"
+                      },
+                      "start_date": {
+                        "type": "string"
+                      },
+                      "end_date": {
+                        "type": "string"
+                      },
+                      "deleted_at": {
+                        "format": "nullable",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "externalDocs": {
+                    "description": "",
+                    "url": ""
+                  },
+                  "example": ""
+                },
+                "example": [
+                  {
+                    "id": 16,
+                    "order_item_id": 872095,
+                    "platform_user_id": "alfie_bowen",
+                    "activated": 1,
+                    "start_date": "2024-05-07 13:06:00",
+                    "end_date": "2024-05-08 13:06:00"
+                  }
+                ]
+              }
+            },
+            "description": "A list of licence objects for the Bundle",
+            "x-last-modified": 1714579811489
+          }
+        }
+      },
+      "parameters": [
+        {
+          "deprecated": false,
+          "example": "123",
+          "name": "orderItem",
+          "description": "The unique ID of the Bundle",
+          "in": "path",
+          "required": true,
+          "x-last-modified": 1714580259887
+        }
+      ],
+      "x-last-modified": 1714579459781
+    },
+    "/orders/items/{orderItem}/licences/activate": {
+      "post": {
+        "summary": "Activate a Licence on a Bundle for a user",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [],
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "description": "The unique user ID to associate with this licence, can be a number or email address as examples.",
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "user_id": "test@test.com"
+              }
+            }
+          },
+          "required": false
+        },
+        "tags": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "The updated licence object",
+                  "required": [],
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "order_item_id": {
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "platform_user_id": {
+                      "type": "string"
+                    },
+                    "activated": {
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "start_date": {
+                      "type": "string"
+                    },
+                    "end_date": {
+                      "type": "string"
+                    },
+                    "deleted_at": {
+                      "format": "nullable",
+                      "type": "string"
+                    }
+                  },
+                  "externalDocs": {
+                    "description": "",
+                    "url": ""
+                  },
+                  "example": ""
+                },
+                "example": {
+                  "id": 16,
+                  "order_item_id": 872095,
+                  "platform_user_id": "alfie_bowen",
+                  "activated": 1,
+                  "start_date": "2024-05-07 13:06:00",
+                  "end_date": "2024-05-08 13:06:00"
+                }
+              }
+            },
+            "description": "Licence was successfully activates",
+            "x-last-modified": 1714661430605
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Error syntax",
+                  "required": [],
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "externalDocs": {
+                    "description": "",
+                    "url": ""
+                  },
+                  "example": ""
+                },
+                "example": {
+                  "status": 409,
+                  "error": "Conflict",
+                  "message": "This user already is already enrolled to a licence.",
+                  "path": "api/orders/items/872095/licences/activate",
+                  "type": "http",
+                  "timestamp": "2024-05-02T15:07:58+00:00"
+                }
+              }
+            },
+            "description": "Conflict: The user is already enrolled to a licence",
+            "x-last-modified": 1714662623506
+          }
+        }
+      },
+      "parameters": [
+        {
+          "deprecated": false,
+          "example": "123",
+          "name": "orderItem",
+          "description": "The unique ID of the Bundle that the licence belongs to",
+          "in": "path",
+          "required": true,
+          "x-last-modified": 1714580249068
+        }
+      ],
+      "x-last-modified": 1714580151033
+    },
+    "/orders/items/{orderItem}/licences/check/{userId}": {
+      "get": {
+        "summary": "Check if the user is enrolled to a Licence belonging to the Bundle.",
+        "tags": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "The current status of the licence",
+                  "required": [],
+                  "type": "object",
+                  "properties": {
+                    "enrolled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "externalDocs": {
+                    "description": "",
+                    "url": ""
+                  },
+                  "example": "",
+                  "enum": null
+                },
+                "example": {
+                  "enrolled": true
+                },
+                "encoding": ""
+              }
+            },
+            "description": "The licence status was successfully checked",
+            "x-last-modified": 1714664613637,
+            "headers": {},
+            "links": {}
+          }
+        }
+      },
+      "parameters": [
+        {
+          "deprecated": false,
+          "example": "123",
+          "name": "orderItem",
+          "description": "The unique ID of the Bundle",
+          "in": "path",
+          "required": true,
+          "x-last-modified": 1714663593853
+        },
+        {
+          "deprecated": false,
+          "example": "test@test.com",
+          "name": "userId",
+          "description": "The unique ID of the LMS user in question",
+          "in": "path",
+          "required": true,
+          "x-last-modified": 1714663859699
+        }
+      ],
+      "x-last-modified": 1714663492953
+    }
+  },
+  "components": {
+    "securitySchemes": {},
+    "schemas": {},
+    "headers": {},
+    "responses": {},
+    "parameters": {}
+  },
+  "tags": [],
+  "security": []
+}

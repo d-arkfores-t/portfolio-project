@@ -1,0 +1,32 @@
+#!/bin/bash
+set -e
+
+# Send env vars to all user shells.
+printenv > /etc/environment
+
+# run default entrypoint first for php image
+/usr/local/bin/docker-php-entrypoint
+
+# Set permissions required for apache, skipping our read-only EFS volume storage/repository
+find /var/www/html/laravel -path '/var/www/html/laravel/storage/repository' -prune -o -exec chown www-data:www-data {} +
+find /var/www/html/laravel -path '/var/www/html/laravel/storage/repository' -prune -o -exec chmod 775 {} +
+
+# Old version of the above command, which doesn't skip the storage/repository directory
+#chown -R www-data:www-data /var/www/html/laravel/!\(storage/repository\)
+#chmod -R 775 /var/www/html/laravel/!\(storage/repository\)
+
+# Install Laravel app
+# Enter the project directory
+cd /var/www/html/laravel
+
+# Generate app key
+php artisan key:generate
+
+# Migrate database
+php artisan migrate
+
+# Run apache process
+if [ "${1#-}" != "$1" ]; then
+        set -- apache2-foreground "$@"
+fi
+exec "$@"

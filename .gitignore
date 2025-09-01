@@ -1,0 +1,66 @@
+# =========================================
+# Laravel
+# =========================================
+
+/vendor
+/public/hot
+/public/js
+/public/css
+!/public/css/analytics.css
+/public/storage
+
+/storage/*.key
+/storage/css
+/storage/repository
+/storage/js
+/storage/fonts
+
+/bootstrap/cache/*.php
+/storage/logs/*.log
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+
+.env
+.env.backup
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+
+# =========================================
+# Node / Vue
+# =========================================
+
+/node_modules
+npm-debug.log
+yarn-error.log
+yarn-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+/dist
+/build
+
+# =========================================
+# Docker
+# =========================================
+
+docker-compose.override.yml
+
+# =========================================
+# IDE / Editor
+# =========================================
+
+/.idea
+/.vscode
+*.swp
+*.swo
+
+# =========================================
+# OS / Misc
+# =========================================
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
